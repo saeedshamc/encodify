@@ -1,16 +1,16 @@
 /* Encodify service worker — versioned cache-first for local assets. */
 "use strict";
 
-var CACHE_NAME = "encodify-v2.0.0";
+var CACHE_NAME = "encodify-v2.0.1";
 var ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./assets/css/style.css?v=2.0.0",
-  "./assets/js/words.js?v=2.0.0",
-  "./assets/js/legacy-v1.js?v=2.0.0",
-  "./assets/js/core.js?v=2.0.0",
-  "./assets/js/app.js?v=2.0.0",
+  "./assets/css/style.css?v=2.0.1",
+  "./assets/js/words.js?v=2.0.1",
+  "./assets/js/legacy-v1.js?v=2.0.1",
+  "./assets/js/core.js?v=2.0.1",
+  "./assets/js/app.js?v=2.0.1",
   "./assets/fonts/Vazirmatn-Regular.woff2",
   "./assets/fonts/Vazirmatn-Bold.woff2"
 ];

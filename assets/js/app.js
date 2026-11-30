@@ -15,9 +15,13 @@
   var outEl = $("out");
   var passEl = $("pass");
   var strengthEl = $("keyStrength");
+  var strengthWrap = $("strengthWrap");
   var counterEl = $("outCounter");
+  var plainMeta = $("plainMeta");
   var confirmUnkeyedEl = $("confirmUnkeyed");
+  var busyText = $("busyText");
   var pendingUnkeyed = false;
+  var actionIds = ["encBtn", "decBtn", "swapBtn", "copyBtn", "clearBtn", "togglePass"];
 
   function setMsg(kind, text) {
     msgEl.textContent = text || "";
@@ -29,10 +33,16 @@
   function info(t) { setMsg("info", "ℹ️ " + t); }
   function warn(t) { setMsg("warn", "⚠️ " + t); }
 
+  function updatePlainMeta() {
+    var n = plainEl.value.length;
+    plainMeta.textContent = n ? (n.toLocaleString("fa-IR") + " نویسه") : "";
+  }
+
   function updateStrength() {
     var hint = Enc.passphraseStrengthHint(passEl.value);
     strengthEl.textContent = hint.message;
     strengthEl.dataset.level = hint.level;
+    if (strengthWrap) strengthWrap.dataset.level = hint.level;
     if (hint.level !== "empty") {
       confirmUnkeyedEl.checked = false;
       pendingUnkeyed = false;
@@ -46,15 +56,26 @@
       counterEl.textContent = "";
       return;
     }
+    var smsNote = stats.smsSegments70 <= 1
+      ? "در حد یک پیامک کوتاه"
+      : ("حدود " + stats.smsSegments70 + " بخش ۷۰نویسه‌ای");
     counterEl.textContent =
-      stats.tokens + " توکن · " + stats.chars + " نویسه · حدود " +
-      stats.smsSegments70 + " بخش پیامکی ۷۰نویسه‌ای";
+      stats.tokens.toLocaleString("fa-IR") + " توکن · " +
+      stats.chars.toLocaleString("fa-IR") + " نویسه · " + smsNote;
   }
 
-  function setBusy(busy) {
-    $("encBtn").disabled = busy;
-    $("decBtn").disabled = busy;
-    if (busy) info("در حال پردازش…");
+  function setBusy(busy, label) {
+    document.body.classList.toggle("is-busy", !!busy);
+    if (busyText) {
+      busyText.textContent = label || "در حال پردازش…";
+    }
+    for (var i = 0; i < actionIds.length; i++) {
+      var el = $(actionIds[i]);
+      if (el) el.disabled = !!busy;
+    }
+    passEl.readOnly = !!busy;
+    plainEl.readOnly = !!busy;
+    if (busy) info(label || "در حال پردازش…");
   }
 
   /**
@@ -86,23 +107,26 @@
         confirmUnkeyedEl.parentElement.hidden = false;
         warn(
           "بدون کلید، خروجی فقط کدگذاری است و هر کسی که ابزار را داشته باشد می‌تواند آن را باز کند. " +
-          "برای ادامه، کادر «بدون کلید ادامه بده» را بزنید و دوباره رمزنگاری را فشار دهید."
+          "برای ادامه، کادر «بدون کلید ادامه بده» را بزنید و دوباره دکمه را فشار دهید."
         );
         return;
       }
       if (!confirmUnkeyedEl.checked) {
-        warn("برای رمزنگاری بدون کلید، کادر تأیید را علامت بزنید.");
+        warn("برای ادامه بدون کلید، کادر تأیید را علامت بزنید.");
         return;
       }
     }
 
-    setBusy(true);
+    var busyLabel = pass
+      ? "در حال رمزنگاری… (ممکن است چند ثانیه طول بکشد)"
+      : "در حال کدگذاری…";
+    setBusy(true, busyLabel);
     await yieldToUi();
     try {
       outEl.value = await Enc.encode(text, rawPass);
       updateCounter();
       pendingUnkeyed = false;
-      ok("انجام شد");
+      ok(pass ? "رمزنگاری انجام شد" : "کدگذاری انجام شد");
     } finally {
       setBusy(false);
     }
@@ -117,7 +141,11 @@
       info("ورودی خالی است");
       return;
     }
-    setBusy(true);
+    var hasKey = !!Enc.normalizeKeyV2(passEl.value || "");
+    var busyLabel = hasKey
+      ? "در حال رمزگشایی… (ممکن است چند ثانیه طول بکشد)"
+      : "در حال باز کردن کد…";
+    setBusy(true, busyLabel);
     await yieldToUi();
     try {
       outEl.value = await Enc.decode(coded, passEl.value || "");
@@ -132,6 +160,7 @@
     var a = plainEl.value;
     plainEl.value = outEl.value;
     outEl.value = a;
+    updatePlainMeta();
     updateCounter();
     info("جابجا شد");
   }
@@ -150,7 +179,7 @@
       }
     } catch (e) { /* fall through */ }
 
-    // Fallback for file:// or non-secure contexts
+    outEl.removeAttribute("readonly");
     outEl.focus();
     outEl.select();
     try {
@@ -159,6 +188,8 @@
       else err("کپی پشتیبانی نمی‌شود؛ متن را دستی انتخاب کنید.");
     } catch (e2) {
       err("کپی پشتیبانی نمی‌شود؛ متن را دستی انتخاب کنید.");
+    } finally {
+      outEl.setAttribute("readonly", "");
     }
   }
 
@@ -170,6 +201,7 @@
     pendingUnkeyed = false;
     confirmUnkeyedEl.parentElement.hidden = true;
     updateStrength();
+    updatePlainMeta();
     updateCounter();
     info("پاک شد");
   }
@@ -187,15 +219,20 @@
     }
   }
 
-  // Version footer
   var verEl = $("appVersion");
   if (verEl) verEl.textContent = "v" + Enc.VERSION;
 
   $("encBtn").addEventListener("click", function () {
-    doEncode().catch(function (e) { err(e && e.message ? e.message : "خطا"); });
+    doEncode().catch(function (e) {
+      setBusy(false);
+      err(e && e.message ? e.message : "خطا");
+    });
   });
   $("decBtn").addEventListener("click", function () {
-    doDecode().catch(function (e) { err(e && e.message ? e.message : "خطا"); });
+    doDecode().catch(function (e) {
+      setBusy(false);
+      err(e && e.message ? e.message : "خطا");
+    });
   });
   $("swapBtn").addEventListener("click", swap);
   $("copyBtn").addEventListener("click", function () {
@@ -204,12 +241,13 @@
   $("clearBtn").addEventListener("click", clearForm);
   $("togglePass").addEventListener("click", togglePassVisibility);
   passEl.addEventListener("input", updateStrength);
+  plainEl.addEventListener("input", updatePlainMeta);
   outEl.addEventListener("input", updateCounter);
 
   updateStrength();
+  updatePlainMeta();
   updateCounter();
 
-  // Register service worker only on https / localhost
   if ("serviceWorker" in navigator) {
     var host = location.hostname;
     var secure =
