@@ -175,7 +175,7 @@ npm run build   # → dist/encodify.html (در .gitignore)
 ## تقدیر
 
 تقدیم به مردم شریف ایران  
-IRCF — [ircf.space](https://ircf.space) · [GitHub](https://github.com/ircfspace/encodify)
+IRCF — [ircf.space](https://ircf.space) · [GitHub](https://github.com/saeedshamc/encodify)
 
 فونت: [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (OFL)
 

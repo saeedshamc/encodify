@@ -143,7 +143,7 @@ ${css}
     <br/>
     تقدیم به مردم شریف ایران
     <br/>
-    <a href="https://github.com/ircfspace/encodify" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="https://github.com/saeedshamc/encodify" target="_blank" rel="noopener noreferrer">GitHub</a>
   </footer>
 </div>
 <script>
