@@ -1,0 +1,13 @@
+{
+  "name": "encodify",
+  "version": "2.0.0",
+  "description": "Client-side Persian word+emoji encoder with optional AES-GCM encryption",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build-single-file.mjs"
+  }
+}
